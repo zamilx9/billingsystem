@@ -1,0 +1,4 @@
+{
+  "/(cashier)/billing/page": "app/(cashier)/billing/page.js",
+  "/page": "app/page.js"
+}

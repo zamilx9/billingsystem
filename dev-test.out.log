@@ -1,0 +1,44 @@
+
+> billing-system@1.0.0 dev
+> concurrently -n backend,frontend -c blue,green "npm run dev:backend" "npm run dev:frontend"
+
+[frontend] 
+[frontend] > billing-system@1.0.0 dev:frontend
+[frontend] > cd src/app/frontend && npm run dev
+[frontend] 
+[backend] 
+[backend] > billing-system@1.0.0 dev:backend
+[backend] > cd src/app/backend && npm run dev
+[backend] 
+[frontend] 
+[frontend] > pos-frontend@1.0.0 dev
+[frontend] > next dev
+[frontend] 
+[backend] 
+[backend] > pos-backend@1.0.0 dev
+[backend] > ts-node-dev --respawn --transpile-only src/index.ts
+[backend] 
+[backend] [INFO] 00:39:52 ts-node-dev ver. 2.0.0 (using ts-node ver. 10.9.2, typescript ver. 5.9.3)
+[frontend]  ⚠ Port 3000 is in use, trying 3001 instead.
+[frontend]  ⚠ Port 3001 is in use, trying 3002 instead.
+[frontend]   ▲ Next.js 14.2.3
+[frontend]   - Local:        http://localhost:3002
+[frontend]   - Environments: .env.local
+[frontend] 
+[frontend]  ✓ Starting...
+[backend] Error: listen EADDRINUSE: address already in use :::3001
+[backend]     at Server.setupListenHandle [as _listen2] (node:net:1940:16)
+[backend]     at listenInCluster (node:net:1997:12)
+[backend]     at Server.listen (node:net:2102:7)
+[backend]     at app.listen (C:\Users\syedk\OneDrive\Documents\Desktop\billing system\src\app\backend\node_modules\express\lib\application.js:635:24)
+[backend]     at Object.<anonymous> (C:\Users\syedk\OneDrive\Documents\Desktop\billing system\src\app\backend\src\index.ts:46:5)
+[backend]     at Module.<anonymous> (node:internal/modules/cjs/loader:1761:14)
+[backend]     at Module._compile (C:\Users\syedk\OneDrive\Documents\Desktop\billing system\src\app\backend\node_modules\source-map-support\source-map-support.js:568:25)
+[backend]     at Module.m._compile (C:\Users\syedk\AppData\Local\Temp\ts-node-dev-hook-18819323676407185.js:69:33)
+[backend]     at node:internal/modules/cjs/loader:1893:10
+[backend]     at require.extensions..jsx.require.extensions..js (C:\Users\syedk\AppData\Local\Temp\ts-node-dev-hook-18819323676407185.js:114:20)
+[backend] [ERROR] 00:40:23 Error: listen EADDRINUSE: address already in use :::3001
+[frontend]  ✓ Ready in 30.9s
+[frontend]    Reload env: .env.local
+[frontend] [?25h
+[frontend] npm run dev:frontend exited with code 0

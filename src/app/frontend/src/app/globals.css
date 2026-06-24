@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* PrimeReact theme */
+@import 'primereact/resources/themes/lara-light-indigo/theme.css';
+@import 'primereact/resources/primereact.min.css';
+@import 'primeicons/primeicons.css';
+@import 'primeflex/primeflex.css';
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: #f8fafc;
+}
+
+/* Thermal print styles */
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .receipt {
+    width: 80mm;
+    max-width: 80mm;
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    padding: 0;
+    margin: 0;
+  }
+  @page {
+    margin: 2mm;
+    size: 80mm auto;
+  }
+}

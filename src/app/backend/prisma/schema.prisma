@@ -1,0 +1,427 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullName     String    @map("full_name") @db.VarChar(150)
+  email        String?   @unique @db.VarChar(150)
+  phone        String    @unique @db.VarChar(20)
+  passwordHash String    @map("password_hash")
+  role         Role
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLogin    DateTime? @map("last_login")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  productsCreated   Product[]           @relation("ProductCreator")
+  priceChangeLogs   PriceChangeLog[]    @relation("PriceChanger")
+  inventoryLogs     InventoryLog[]      @relation("InventoryPerformer")
+  salesAsCashier    Sale[]              @relation("SaleCashier")
+  salesCancelled    Sale[]              @relation("SaleCanceller")
+  suspendedBills    SuspendedBill[]
+  shifts            CashierShift[]      @relation("ShiftCashier")
+  shiftsClosed      CashierShift[]      @relation("ShiftCloser")
+  purchasesCreated  Purchase[]
+  passwordResets    PasswordResetLog[]  @relation("ResetTarget")
+  passwordResetBy   PasswordResetLog[]  @relation("ResetPerformer")
+  paymentsCreated   Payment[]
+
+  @@index([role, isActive])
+  @@index([createdAt])
+  @@map("users")
+}
+
+enum Role {
+  admin
+  cashier
+
+  @@map("role")
+}
+
+model Category {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String    @unique @db.VarChar(100)
+  description String?
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  products    Product[]
+
+  @@index([name])
+  @@map("categories")
+}
+
+model Product {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  categoryId      String?   @map("category_id") @db.Uuid
+  productName     String    @map("product_name") @db.VarChar(255)
+  sku             String?   @unique @db.VarChar(100)
+  barcode         String?   @unique @db.VarChar(100)
+  unitType        UnitType  @map("unit_type")
+  purchasePrice   Decimal   @map("purchase_price") @db.Decimal(12, 2)
+  retailPrice     Decimal   @map("retail_price") @db.Decimal(12, 2)
+  wholesalePrice  Decimal?  @map("wholesale_price") @db.Decimal(12, 2)
+  gstPercentage   Decimal   @default(0) @map("gst_percentage") @db.Decimal(5, 2)
+  currentStock    Decimal   @default(0) @map("current_stock") @db.Decimal(12, 3)
+  reorderLevel    Decimal   @default(0) @map("reorder_level") @db.Decimal(12, 3)
+  expiryDate      DateTime? @map("expiry_date") @db.Date
+  imageUrl        String?   @map("image_url")
+  isActive        Boolean   @default(true) @map("is_active")
+  createdBy       String?   @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  category        Category?        @relation(fields: [categoryId], references: [id])
+  creator         User?            @relation("ProductCreator", fields: [createdBy], references: [id])
+  priceChangeLogs PriceChangeLog[]
+  inventoryLogs   InventoryLog[]
+  stockAlerts     StockAlert[]
+  saleItems       SaleItem[]
+  purchaseItems   PurchaseItem[]
+
+  @@index([isActive])
+  @@index([categoryId])
+  @@index([productName])
+  @@index([currentStock])
+  @@index([reorderLevel])
+  @@index([expiryDate])
+  @@index([createdBy])
+  @@index([createdAt])
+  @@map("products")
+}
+
+enum UnitType {
+  kg
+  g
+  litre
+  ml
+  piece
+  dozen
+
+  @@map("unit_type")
+}
+
+model PriceChangeLog {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId  String    @map("product_id") @db.Uuid
+  priceType  PriceType @map("price_type")
+  oldPrice   Decimal   @map("old_price") @db.Decimal(12, 2)
+  newPrice   Decimal   @map("new_price") @db.Decimal(12, 2)
+  changedBy  String?   @map("changed_by") @db.Uuid
+  changedAt  DateTime  @default(now()) @map("changed_at")
+
+  product    Product   @relation(fields: [productId], references: [id])
+  changer    User?     @relation("PriceChanger", fields: [changedBy], references: [id])
+
+  @@index([productId])
+  @@index([changedBy])
+  @@index([changedAt])
+  @@map("price_change_logs")
+}
+
+enum PriceType {
+  purchase
+  retail
+  wholesale
+
+  @@map("price_type")
+}
+
+model InventoryLog {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId       String      @map("product_id") @db.Uuid
+  actionType      ActionType  @map("action_type")
+  quantityChanged Decimal     @map("quantity_changed") @db.Decimal(12, 3)
+  previousStock   Decimal?    @map("previous_stock") @db.Decimal(12, 3)
+  newStock        Decimal?    @map("new_stock") @db.Decimal(12, 3)
+  remarks         String?
+  performedBy     String?     @map("performed_by") @db.Uuid
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  product         Product     @relation(fields: [productId], references: [id])
+  performer       User?       @relation("InventoryPerformer", fields: [performedBy], references: [id])
+
+  @@index([productId, createdAt])
+  @@index([performedBy])
+  @@index([actionType])
+  @@index([createdAt])
+  @@map("inventory_logs")
+}
+
+enum ActionType {
+  purchase
+  sale
+  return
+  damage
+  expiry
+  manual_adjustment
+  invoice_cancel
+
+  @@map("action_type")
+}
+
+model StockAlert {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  productId      String     @map("product_id") @db.Uuid
+  alertType      AlertType  @map("alert_type")
+  thresholdValue Decimal?   @map("threshold_value") @db.Decimal(12, 3)
+  resolved       Boolean    @default(false)
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  product        Product    @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([resolved])
+  @@index([alertType])
+  @@index([createdAt])
+  @@map("stock_alerts")
+}
+
+enum AlertType {
+  low_stock
+  expiry_soon
+
+  @@map("alert_type")
+}
+
+model Customer {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerName       String    @map("customer_name") @db.VarChar(150)
+  phone              String?   @unique @db.VarChar(20)
+  address            String?
+  creditLimit        Decimal   @default(0) @map("credit_limit") @db.Decimal(12, 2)
+  outstandingBalance Decimal   @default(0) @map("outstanding_balance") @db.Decimal(12, 2)
+  isActive           Boolean   @default(true) @map("is_active")
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  sales              Sale[]
+  suspendedBills     SuspendedBill[]
+
+  @@index([isActive])
+  @@index([customerName])
+  @@index([createdAt])
+  @@map("customers")
+}
+
+model Supplier {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  supplierName       String    @map("supplier_name") @db.VarChar(150)
+  contactPerson      String?   @map("contact_person") @db.VarChar(150)
+  phone              String?   @db.VarChar(20)
+  email              String?   @db.VarChar(150)
+  address            String?
+  gstNumber          String?   @map("gst_number") @db.VarChar(50)
+  outstandingBalance Decimal   @default(0) @map("outstanding_balance") @db.Decimal(12, 2)
+  createdAt          DateTime  @default(now()) @map("created_at")
+
+  purchases          Purchase[]
+
+  @@index([supplierName])
+  @@index([phone])
+  @@index([email])
+  @@index([createdAt])
+  @@map("suppliers")
+}
+
+model Purchase {
+  id                    String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  supplierId            String?         @map("supplier_id") @db.Uuid
+  purchaseInvoiceNumber String?         @map("purchase_invoice_number") @db.VarChar(100)
+  totalAmount           Decimal         @map("total_amount") @db.Decimal(12, 2)
+  paymentStatus         PaymentStatus   @map("payment_status")
+  notes                 String?
+  createdBy             String?         @map("created_by") @db.Uuid
+  createdAt             DateTime        @default(now()) @map("created_at")
+
+  supplier              Supplier?       @relation(fields: [supplierId], references: [id])
+  creator               User?           @relation(fields: [createdBy], references: [id])
+  items                 PurchaseItem[]
+
+  @@index([supplierId])
+  @@index([paymentStatus])
+  @@index([createdBy])
+  @@index([createdAt])
+  @@map("purchases")
+}
+
+model PurchaseItem {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  purchaseId    String   @map("purchase_id") @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  quantity      Decimal  @db.Decimal(12, 3)
+  purchasePrice Decimal  @map("purchase_price") @db.Decimal(12, 2)
+  gstAmount     Decimal  @default(0) @map("gst_amount") @db.Decimal(12, 2)
+  totalAmount   Decimal  @map("total_amount") @db.Decimal(12, 2)
+
+  purchase      Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  product       Product  @relation(fields: [productId], references: [id])
+
+  @@index([purchaseId])
+  @@index([productId])
+  @@map("purchase_items")
+}
+
+model CashierShift {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cashierId     String    @map("cashier_id") @db.Uuid
+  startTime     DateTime  @default(now()) @map("start_time")
+  endTime       DateTime? @map("end_time")
+  startingCash  Decimal   @default(0) @map("starting_cash") @db.Decimal(12, 2)
+  endingCash    Decimal?  @map("ending_cash") @db.Decimal(12, 2)
+  totalSales    Decimal   @default(0) @map("total_sales") @db.Decimal(12, 2)
+  cashSales     Decimal   @default(0) @map("cash_sales") @db.Decimal(12, 2)
+  upiSales      Decimal   @default(0) @map("upi_sales") @db.Decimal(12, 2)
+  refundTotal   Decimal   @default(0) @map("refund_total") @db.Decimal(12, 2)
+  suspendedCount Int      @default(0) @map("suspended_count")
+  shiftClosed   Boolean   @default(false) @map("shift_closed")
+  closedBy      String?   @map("closed_by") @db.Uuid
+
+  cashier       User      @relation("ShiftCashier", fields: [cashierId], references: [id])
+  closer        User?     @relation("ShiftCloser", fields: [closedBy], references: [id])
+  sales         Sale[]
+
+  @@index([cashierId, shiftClosed])
+  @@index([closedBy])
+  @@index([startTime])
+  @@index([shiftClosed])
+  @@map("cashier_shifts")
+}
+
+model Sale {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  invoiceNumber      String          @unique @map("invoice_number") @db.VarChar(50)
+  customerId         String?         @map("customer_id") @db.Uuid
+  cashierId          String          @map("cashier_id") @db.Uuid
+  shiftId            String?         @map("shift_id") @db.Uuid
+  subtotal           Decimal         @db.Decimal(12, 2)
+  discountType       DiscountType?   @map("discount_type")
+  discountValue      Decimal         @default(0) @map("discount_value") @db.Decimal(12, 2)
+  totalGst           Decimal         @default(0) @map("total_gst") @db.Decimal(12, 2)
+  grandTotal         Decimal         @map("grand_total") @db.Decimal(12, 2)
+  paymentMethod      PaymentMethod?  @map("payment_method")
+  paymentStatus      PaymentStatus   @map("payment_status")
+  cancellationStatus Boolean         @default(false) @map("cancellation_status")
+  cancelledBy        String?         @map("cancelled_by") @db.Uuid
+  cancellationReason String?         @map("cancellation_reason")
+  cancelledAt        DateTime?       @map("cancelled_at")
+  createdAt          DateTime        @default(now()) @map("created_at")
+
+  customer           Customer?       @relation(fields: [customerId], references: [id])
+  cashier            User            @relation("SaleCashier", fields: [cashierId], references: [id])
+  shift              CashierShift?   @relation(fields: [shiftId], references: [id])
+  canceller          User?           @relation("SaleCanceller", fields: [cancelledBy], references: [id])
+  items              SaleItem[]
+  payments           Payment[]
+
+  @@index([customerId])
+  @@index([cashierId, createdAt])
+  @@index([shiftId])
+  @@index([paymentStatus])
+  @@index([cancellationStatus, createdAt])
+  @@index([cancelledBy])
+  @@index([createdAt])
+  @@map("sales")
+}
+
+enum DiscountType {
+  percentage
+  fixed
+
+  @@map("discount_type")
+}
+
+enum PaymentMethod {
+  cash
+  upi
+
+  @@map("payment_method")
+}
+
+enum PaymentStatus {
+  paid
+  partial
+  unpaid
+
+  @@map("payment_status")
+}
+
+model SaleItem {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  saleId        String   @map("sale_id") @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  quantity      Decimal  @db.Decimal(12, 3)
+  unitPrice     Decimal  @map("unit_price") @db.Decimal(12, 2)
+  purchasePrice Decimal  @map("purchase_price") @db.Decimal(12, 2)
+  sellingPrice  Decimal  @map("selling_price") @db.Decimal(12, 2)
+  profitAmount  Decimal  @default(0) @map("profit_amount") @db.Decimal(12, 2)
+  gstAmount     Decimal  @default(0) @map("gst_amount") @db.Decimal(12, 2)
+  cgst          Decimal  @default(0) @db.Decimal(12, 2)
+  sgst          Decimal  @default(0) @db.Decimal(12, 2)
+  totalAmount   Decimal  @map("total_amount") @db.Decimal(12, 2)
+
+  sale          Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product       Product  @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+  @@index([productId])
+  @@map("sale_items")
+}
+
+model Payment {
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  saleId        String        @map("sale_id") @db.Uuid
+  amountPaid    Decimal       @map("amount_paid") @db.Decimal(12, 2)
+  paymentMethod PaymentMethod @map("payment_method")
+  notes         String?
+  createdBy     String?       @map("created_by") @db.Uuid
+  paymentDate   DateTime      @default(now()) @map("payment_date")
+
+  sale          Sale          @relation(fields: [saleId], references: [id])
+  creator       User?         @relation(fields: [createdBy], references: [id])
+
+  @@index([saleId])
+  @@index([paymentMethod])
+  @@index([createdBy])
+  @@index([paymentDate])
+  @@map("payments")
+}
+
+model SuspendedBill {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cashierId  String    @map("cashier_id") @db.Uuid
+  customerId String?   @map("customer_id") @db.Uuid
+  cartData   Json      @map("cart_data")
+  subtotal   Decimal?  @db.Decimal(12, 2)
+  expiresAt  DateTime  @map("expires_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  cashier    User      @relation(fields: [cashierId], references: [id])
+  customer   Customer? @relation(fields: [customerId], references: [id])
+
+  @@index([cashierId, createdAt])
+  @@index([customerId])
+  @@index([expiresAt])
+  @@index([createdAt])
+  @@map("suspended_bills")
+}
+
+model PasswordResetLog {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String    @map("user_id") @db.Uuid
+  resetBy              String?   @map("reset_by") @db.Uuid
+  temporaryPasswordSent Boolean  @default(false) @map("temporary_password_sent")
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  user                 User      @relation("ResetTarget", fields: [userId], references: [id])
+  performer            User?     @relation("ResetPerformer", fields: [resetBy], references: [id])
+
+  @@index([userId])
+  @@index([resetBy])
+  @@index([createdAt])
+  @@map("password_reset_logs")
+}

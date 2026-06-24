@@ -1,0 +1,13 @@
+
+> pos-frontend@1.0.0 dev
+> next dev
+
+  ▲ Next.js 14.2.3
+  - Local:        http://localhost:3000
+
+ ✓ Starting...
+ ✓ Ready in 68.8s
+ ○ Compiling / ...
+ ✓ Compiled / in 103.2s (485 modules)
+ GET / 200 in 222118ms
+ ✓ Compiled in 12.7s (259 modules)
